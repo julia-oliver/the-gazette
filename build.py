@@ -22,6 +22,7 @@ import pathlib
 import re
 import shutil
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
@@ -36,7 +37,12 @@ from PIL import Image, ImageOps
 
 RAIZ = pathlib.Path(__file__).resolve().parent
 FONTES = RAIZ / "fonts"
-UA = "Mozilla/5.0 (X11; Linux x86_64) JornalKindle/1.0"
+UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+      "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+CABECALHOS = {
+    "User-Agent": UA,
+    "Accept-Language": "pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7",
+}
 
 DIAS = ["segunda-feira", "terça-feira", "quarta-feira", "quinta-feira",
         "sexta-feira", "sábado", "domingo"]
@@ -83,9 +89,9 @@ def url_do_feed(s: str) -> str:
 
 
 def ler_feed(fonte: str, base: str = "", subdominio: str = "") -> list[Post]:
-    d = feedparser.parse(fonte, agent=UA)
-    if d.bozo and not d.entries:
-        log(f"falha ao ler {fonte}: {d.get('bozo_exception')}")
+    d = feedparser.parse(fonte, agent=UA, request_headers={"Accept-Language": CABECALHOS["Accept-Language"]})
+    if not d.entries:
+        log(f"falha ao ler {fonte}: HTTP {d.get('status', '?')} {d.get('bozo_exception', '')}")
         return []
     pub = d.feed.get("title", "Substack")
     logo = (d.feed.get("image") or {}).get("href")
@@ -121,11 +127,19 @@ def ler_feed(fonte: str, base: str = "", subdominio: str = "") -> list[Post]:
 # ───────────────────────────── fontes ─────────────────────────────
 
 def http_json(url: str, sid: str | None = None, timeout: int = 30):
-    cab = {"User-Agent": UA, "Accept": "application/json"}
+    cab = dict(CABECALHOS, Accept="application/json, text/plain, */*",
+               Referer="https://substack.com/")
     if sid:
         cab["Cookie"] = f"substack.sid={sid}"
-    with urllib.request.urlopen(urllib.request.Request(url, headers=cab), timeout=timeout) as r:
-        return json.load(r)
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=cab), timeout=timeout) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        # registra o motivo do bloqueio para diagnóstico (sem expor o cookie)
+        corpo = e.read(300).decode("utf-8", "replace")
+        corpo = re.sub(r"\s+", " ", BeautifulSoup(corpo, "html.parser").get_text(" "))[:160]
+        dicas = {k: e.headers.get(k) for k in ("server", "cf-ray", "cf-mitigated") if e.headers.get(k)}
+        raise RuntimeError(f"HTTP {e.code} {dicas} {corpo!r}") from None
 
 
 def minhas_assinaturas(usuario: str, sid: str | None) -> list[dict]:
@@ -300,8 +314,8 @@ def baixar_imagem(url: str, base: str = "", largura_max: int = 1000) -> bytes | 
     dados = None
     try:
         if url.startswith(("http://", "https://")):
-            req = urllib.request.Request(url, headers={
-                "User-Agent": UA, "Accept": "image/jpeg,image/png,image/webp;q=0.9,image/*;q=0.5"})
+            req = urllib.request.Request(url, headers=dict(
+                CABECALHOS, Accept="image/jpeg,image/png,image/webp;q=0.9,image/*;q=0.5"))
             with urllib.request.urlopen(req, timeout=25) as r:
                 bruto = r.read()
         else:
@@ -570,7 +584,8 @@ def main() -> None:
         for f in coletar_fontes(cfg, sid):
             posts += ler_feed(f["url"], subdominio=f["subdominio"])
     if not posts:
-        sys.exit("Nenhum post encontrado. Confira substack.usuario no config.yaml.")
+        sys.exit("Nenhum post encontrado. Se a lista de assinaturas foi bloqueada pelo Substack, "
+                 "coloque suas newsletters em substack.extras no config.yaml.")
 
     # 2. seleção / curadoria
     artigos = selecionar(posts, cfg, agora, args.amostra)
