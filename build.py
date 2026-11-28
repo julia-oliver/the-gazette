@@ -68,7 +68,8 @@ class Post:
     imagem: str | None = None     # URL da imagem de capa do post
     logo: str | None = None       # logo da publicação (reserva)
     base: str = ""                # diretório base (amostras locais)
-    subdominio: str = ""          # subdomínio .substack.com (para posts pagos)
+    subdominio: str = ""
+    midia: str = ""               # "audio"/"video" quando o feed traz um anexo de mídia          # subdomínio .substack.com (para posts pagos)
     # preenchidos depois
     n: int = 0
     arquivo: str = ""
@@ -102,11 +103,13 @@ def ler_feed(fonte: str, base: str = "", subdominio: str = "") -> list[Post]:
             continue
         data = dt.datetime(*quando[:6], tzinfo=dt.timezone.utc)
         corpo = (e.get("content") or [{}])[0].get("value") or e.get("summary", "")
-        imagem = None
+        imagem, midia = None, ""
         for enc in e.get("enclosures", []):
-            if enc.get("type", "").startswith("image") or re.search(r"\.(jpe?g|png|webp)", enc.get("href", ""), re.I):
-                imagem = enc.get("href")
-                break
+            tipo, href = enc.get("type", ""), enc.get("href", "")
+            if tipo.startswith(("audio", "video")) or re.search(r"\.(mp3|m4a|mp4|m3u8)(\?|$)", href, re.I):
+                midia = "video" if (tipo.startswith("video") or ".mp4" in href or ".m3u8" in href) else "audio"
+            elif not imagem and (tipo.startswith("image") or re.search(r"\.(jpe?g|png|webp)", href, re.I)):
+                imagem = href
         posts.append(Post(
             titulo=e.get("title", "Sem título").strip(),
             subtitulo=BeautifulSoup(e.get("summary", "") if e.get("content") else "", "html.parser").get_text(" ").strip(),
@@ -119,6 +122,7 @@ def ler_feed(fonte: str, base: str = "", subdominio: str = "") -> list[Post]:
             logo=logo,
             base=base,
             subdominio=subdominio,
+            midia=midia,
         ))
     log(f"{pub}: {len(posts)} posts")
     return posts
@@ -226,9 +230,57 @@ def completar_pago(p: Post, sid: str | None) -> bool:
     return False
 
 
+# ───────────────────────── só textos completos ─────────────────────────
+
+LEIA_MAIS = re.compile(r"^\s*(read more|continue reading|keep reading|leia mais|continue lendo|ler mais)\W*$", re.I)
+
+
+def info_do_post(p: Post) -> dict | None:
+    """Metadados do post na API pública do Substack (tipo, público, corpo)."""
+    m = re.search(r"/p/([^/?#]+)", p.link)
+    if not m:
+        return None
+    host = f"{p.subdominio}.substack.com" if p.subdominio else urllib.parse.urlparse(p.link).netloc
+    try:
+        return http_json(f"https://{host}/api/v1/posts/{m.group(1)}")
+    except Exception as e:  # noqa: BLE001
+        log(f"sem metadados para '{p.titulo[:40]}': {e}")
+        return None
+
+
+def tem_leia_mais(h: str) -> bool:
+    return any(LEIA_MAIS.match(a.get_text(" ", strip=True) or "")
+               for a in BeautifulSoup(h, "html.parser").find_all("a"))
+
+
+def aprovar(p: Post, sid: str | None, consultar: bool = True) -> bool:
+    """True se o post é um texto completo (não é prévia de post pago nem áudio/vídeo)."""
+    info = info_do_post(p) if consultar else None
+    if info:
+        if info.get("type") in ("podcast", "video"):
+            log(f"fora (áudio/vídeo): {p.publicacao} — {p.titulo}")
+            return False
+        corpo = info.get("body_html") or ""
+        if corpo and len(texto_puro(corpo).split()) > len(texto_puro(p.html).split()):
+            p.html = corpo  # a API às vezes traz o texto mais completo que o RSS
+        if info.get("audience") in ("only_paid", "founding") and not corpo:
+            log(f"fora (só para assinantes pagos): {p.publicacao} — {p.titulo}")
+            return False
+    if p.midia or (re.search(r"native-audio-embed|native-video-embed|<audio\b|<video\b", p.html, re.I)
+                   and len(texto_puro(p.html).split()) < 400):
+        log(f"fora (áudio/vídeo): {p.publicacao} — {p.titulo}")
+        return False
+    if PAYWALL.search(texto_puro(p.html)) or tem_leia_mais(p.html):
+        if not completar_pago(p, sid):
+            log(f"fora (prévia): {p.publicacao} — {p.titulo}")
+            return False
+    return True
+
+
 # ───────────────────────────── seleção ─────────────────────────────
 
-def selecionar(posts: list[Post], cfg: dict, agora: dt.datetime, amostra: bool) -> list[Post]:
+def selecionar(posts: list[Post], cfg: dict, agora: dt.datetime, amostra: bool,
+               sid: str | None = None) -> list[Post]:
     sel = cfg["selecao"]
     posts = sorted(posts, key=lambda p: p.data, reverse=True)
     if not amostra:
@@ -237,6 +289,15 @@ def selecionar(posts: list[Post], cfg: dict, agora: dt.datetime, amostra: bool) 
             log("nada novo na janela; usando os mais recentes da semana")
             recentes = [p for p in posts if p.data >= agora - dt.timedelta(days=sel["janela_reserva_dias"])]
         posts = recentes
+
+    # só textos completos (para de consultar quando já há candidatos de sobra)
+    aprovados = []
+    for p in posts:
+        if aprovar(p, sid, consultar=not amostra):
+            aprovados.append(p)
+            if len(aprovados) >= sel["max_artigos"] * 3:
+                break
+    posts = aprovados
 
     # limite por publicação, alternando entre elas para dar variedade
     por_pub: dict[str, list[Post]] = {}
@@ -419,7 +480,7 @@ PAYWALL = re.compile(
 
 def eh_previa(p: Post) -> bool:
     """Posts pagos chegam truncados no RSS do Substack."""
-    return bool(PAYWALL.search(texto_puro(p.html))) or len(p.texto.split()) < 120
+    return bool(PAYWALL.search(texto_puro(p.html)))
 
 
 def capitular(soup: BeautifulSoup) -> None:
@@ -591,7 +652,7 @@ def main() -> None:
                  "coloque suas newsletters em substack.extras no config.yaml.")
 
     # 2. seleção / curadoria
-    artigos = selecionar(posts, cfg, agora, args.amostra)
+    artigos = selecionar(posts, cfg, agora, args.amostra, sid)
     log(f"edição nº {edicao}: {len(artigos)} artigos")
 
     # 3. limpeza + imagens
@@ -607,8 +668,6 @@ def main() -> None:
 
     for i, p in enumerate(artigos, 1):
         p.n, p.arquivo = i, f"artigo{i:02d}.xhtml"
-        if precisa_completar(p):
-            completar_pago(p, sid)
         p.corpo = limpar(p, registrar)
         p.previa = eh_previa(p)
         p.img_capa = baixar_imagem(p.imagem, p.base, 900) if p.imagem else None
