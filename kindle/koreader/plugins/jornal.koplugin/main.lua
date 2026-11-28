@@ -1,7 +1,7 @@
 --[[
 Jornal da manhã — plugin do KOReader
 
-Baixa a edição diária (EPUB) publicada pelo GitHub Actions:
+Baixa a edição mais recente (EPUB) publicada pelo seu computador:
   • quando o Kindle acorda (evento Resume)
   • quando o Wi-Fi conecta (evento NetworkConnected)
   • ao abrir o KOReader
@@ -111,12 +111,19 @@ function Jornal:init()
     UIManager:scheduleIn(8, function() self:verificar(false) end)
 end
 
-function Jornal:arquivo()
-    return string.format("%s/%s %s.epub", self.cfg.pasta, self.cfg.prefixo, hoje(self.cfg))
+function Jornal:arquivo(edicao)
+    return string.format("%s/%s %s.epub", self.cfg.pasta, self.cfg.prefixo, edicao)
 end
 
--- Faz o download (já online). Retorna ok, mensagem.
-function Jornal:_executar()
+-- Data (AAAA-MM-DD) da última edição baixada, se o arquivo ainda existir
+function Jornal:ultimaEdicao()
+    local e = G_reader_settings:readSetting("jornal_ultima_edicao")
+    if e and existe(self:arquivo(e)) then return e end
+    return nil
+end
+
+-- Faz o download (já online). Retorna ok, mensagem, nova (houve edição nova?).
+function Jornal:_executar(forcar)
     local cfg = self.cfg
     if cfg.url_base == "" or cfg.url_base:find("SEU%-USUARIO") then
         return false, "Configure url_base no config.lua do plugin."
@@ -124,23 +131,30 @@ function Jornal:_executar()
     if lfs.attributes(cfg.pasta, "mode") ~= "directory" then
         lfs.mkdir(cfg.pasta)
     end
-    local edicao, err = baixar_texto(cfg.url_base .. "/edicao.txt")
+    local edicao, err = baixar_texto(cfg.url_base .. "/edicao.txt?t=" .. os.time())
     if not edicao then
         return false, "Não consegui falar com o servidor (" .. tostring(err) .. ")."
     end
     edicao = edicao:gsub("%s", "")
-    if edicao ~= hoje(cfg) then
-        return false, "A edição de hoje ainda não foi publicada (no servidor: " .. edicao .. ")."
+    if not edicao:match("^%d%d%d%d%-%d%d%-%d%d$") then
+        return false, "Resposta inesperada do servidor."
     end
-    local ok, err2 = baixar_arquivo(cfg.url_base .. "/latest.epub", self:arquivo())
+    G_reader_settings:saveSetting("jornal_ultima_checagem", os.time())
+    if not forcar and edicao == self:ultimaEdicao() then
+        return true, "Você já tem a edição mais recente (" .. edicao .. ").", false
+    end
+    -- cache-buster: o servidor de arquivos do GitHub guarda cópias por alguns minutos
+    local ok, err2 = baixar_arquivo(cfg.url_base .. "/latest.epub?e=" .. edicao, self:arquivo(edicao))
     if not ok then
         return false, "Falha no download (" .. tostring(err2) .. ")."
     end
+    G_reader_settings:saveSetting("jornal_ultima_edicao", edicao)
     self:limparAntigas()
-    return true, "Edição de " .. edicao .. " entregue."
+    return true, "Edição de " .. edicao .. " entregue.", true
 end
 
 function Jornal:baixar(interativo, desligar_wifi)
+    -- interativo: pedido pelo menu (mostra mensagens e baixa de novo mesmo se já tiver)
     if estado.baixando then return end
     estado.baixando = true
     local aviso
@@ -150,16 +164,16 @@ function Jornal:baixar(interativo, desligar_wifi)
         UIManager:forceRePaint()
     end
 
-    local okp, ok, msg = pcall(self._executar, self)
-    if not okp then ok, msg = false, "Erro: " .. tostring(ok) end
+    local okp, ok, msg, nova = pcall(self._executar, self, interativo)
+    if not okp then ok, msg, nova = false, "Erro: " .. tostring(ok), false end
 
     if aviso then UIManager:close(aviso) end
     estado.baixando = false
     estado.status = hora_min(self.cfg) .. " · " .. msg
     logger.info("jornal:", msg)
 
-    if ok then
-        Notification:notify(_("O jornal de hoje chegou"), Notification.SOURCE_ALWAYS_SHOW)
+    if ok and nova then
+        Notification:notify(_("O jornal chegou"), Notification.SOURCE_ALWAYS_SHOW)
         self:atualizarEstante()
         if self.cfg.abrir_ao_chegar and not interativo and not self.ui.document then
             self:abrir()
@@ -178,11 +192,10 @@ function Jornal:verificar(interativo)
     local cfg = self.cfg
     if not interativo then
         if not G_reader_settings:nilOrTrue("jornal_automatico") then return end
-        if hora(cfg) < cfg.hora_minima then return end
-        if existe(self:arquivo()) then return end
         if estado.baixando then return end
+        if self:ultimaEdicao() == hoje(cfg) then return end  -- já tem a de hoje
         local t = os.time()
-        if t - estado.ultima_auto < 120 then return end
+        if t - estado.ultima_auto < 15 * 60 then return end  -- no máximo a cada 15 min
         estado.ultima_auto = t
     end
 
@@ -190,8 +203,12 @@ function Jornal:verificar(interativo)
         self:baixar(interativo, false)
     elseif interativo then
         NetworkMgr:runWhenOnline(function() self:baixar(true, false) end)
-    elseif cfg.ligar_wifi and not NetworkMgr:isWifiOn() then
-        NetworkMgr:turnOnWifiAndWaitForConnection(function() self:baixar(false, true) end)
+    elseif cfg.ligar_wifi and not NetworkMgr:isWifiOn() and hora(cfg) >= cfg.hora_minima then
+        -- só liga o Wi-Fi por conta própria de manhã em diante, e no máximo a cada 3 h
+        local ult = G_reader_settings:readSetting("jornal_ultima_checagem") or 0
+        if os.time() - ult >= 3 * 3600 then
+            NetworkMgr:turnOnWifiAndWaitForConnection(function() self:baixar(false, true) end)
+        end
     end
     -- Caso contrário, tenta de novo quando o Wi-Fi conectar (onNetworkConnected).
 end
@@ -213,7 +230,7 @@ function Jornal:limparAntigas()
     local antigos = {}
     for nome in iter, dir_obj do
         local data = nome:match(padrao)
-        if data and data < limite then
+        if data and data < limite and data ~= G_reader_settings:readSetting("jornal_ultima_edicao") then
             table.insert(antigos, cfg.pasta .. "/" .. nome)
         end
     end
@@ -233,11 +250,12 @@ function Jornal:atualizarEstante()
 end
 
 function Jornal:abrir()
-    local p = self:arquivo()
-    if not existe(p) then
-        UIManager:show(InfoMessage:new{ text = _("A edição de hoje ainda não chegou.") })
+    local e = self:ultimaEdicao()
+    if not e then
+        UIManager:show(InfoMessage:new{ text = _("Nenhuma edição baixada ainda.") })
         return
     end
+    local p = self:arquivo(e)
     local ReaderUI = require("apps/reader/readerui")
     ReaderUI:showReader(p)
 end
@@ -248,7 +266,7 @@ function Jornal:addToMainMenu(menu_items)
         sorting_hint = "tools",
         sub_item_table = {
             {
-                text = _("Abrir a edição de hoje"),
+                text = _("Abrir a edição mais recente"),
                 callback = function() self:abrir() end,
             },
             {

@@ -16,9 +16,8 @@ substack:
   incluir_assinaturas: true
 
   # Lista fixa das suas newsletters (subdomínio, domínio ou URL).
-  # Serve de garantia: o Substack às vezes bloqueia a consulta automática
-  # de assinaturas feita a partir dos servidores do GitHub. Ao assinar uma
-  # newsletter nova, acrescente-a aqui.
+  # Serve de garantia caso a consulta automática de assinaturas falhe.
+  # Ao assinar uma newsletter nova, acrescente-a aqui (sempre entre aspas).
   extras:
     - "drjuliefratantoni"   # Better Brain by Dr. Julie
     - "biaaaaaaa"           # Biaaa
@@ -69,7 +68,7 @@ selecao:
   max_por_publicacao: 2   # evita que uma newsletter domine a edição
 
 # Curadoria opcional com Claude: escolhe e ordena os artigos pelos seus interesses.
-# Precisa da variável de ambiente ANTHROPIC_API_KEY (no GitHub: Settings → Secrets).
+# Precisa da variável de ambiente ANTHROPIC_API_KEY no Windows.
 # Desligada, a ordem é: mais recentes primeiro, alternando entre publicações.
 curadoria:
   ativa: false

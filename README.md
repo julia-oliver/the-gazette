@@ -1,101 +1,98 @@
-# The Gazette — seu jornal diário do Substack no Kindle
+# The Gazette: seu jornal diário do Substack no Kindle
 
-Todo dia, às 4h37, o GitHub Actions lê as newsletters que você assina no Substack. Ele monta um EPUB com uma **capa de jornal** (masthead, manchete, colunas e fotos em tons de cinza) e cada artigo diagramado como página de jornal. O arquivo é publicado num endereço secreto. Um plugin do KOReader baixa a edição quando o Kindle acorda.
+Todo dia, às 5h, o seu computador lê as newsletters que você assina no Substack e monta um EPUB. A edição tem uma **capa de jornal** (masthead, manchete, colunas e fotos em tons de cinza), e cada artigo é diagramado como página de jornal. O arquivo é publicado num **gist secreto** do GitHub, e um plugin do KOReader baixa a edição quando o Kindle acorda.
 
 ```
-Suas assinaturas do Substack ──► GitHub Actions 04:37 ──► GitHub Pages /<segredo>/latest.epub
-                                   build.py                         │
-                                                                    ▼
-                                         KOReader (plugin "Jornal da manhã") ──► estante
+Windows (tarefa agendada, 5h) ──► build.py ──► gist secreto (latest.epub)
+                                                       │
+                                                       ▼
+                                 KOReader (plugin "Jornal da manhã") ──► estante
 ```
+
+> **Por que no computador e não na nuvem?** O Substack usa a Cloudflare, que bloqueia
+> os servidores do GitHub Actions (e de outras nuvens) com uma verificação anti-robô.
+> A partir de uma conexão doméstica o acesso funciona normalmente.
 
 ## Estrutura
 
 | Caminho | O que é |
 |---|---|
-| `config.yaml` | nome do jornal, seu usuário do Substack, regras de seleção, tamanho da tela |
+| `config.yaml` | nome do jornal, seu usuário e newsletters, regras de seleção, tamanho da tela |
 | `build.py` | descobre suas assinaturas, coleta, limpa, seleciona, gera a capa e o EPUB |
 | `templates/` | `capa.html` (primeira página), `jornal.css`, `artigo.html`, `sumario.html` |
 | `fonts/` | Abril Fatface, Great Vibes, Old Standard TT, PT Serif (todas OFL) |
-| `samples/` | newsletters fictícias para testar sem internet |
-| `.github/workflows/edicao-diaria.yml` | agendamento diário + publicação |
+| `windows/` | `instalar.cmd` (rode uma vez) e `gerar.ps1` (rodado pela tarefa agendada) |
 | `kindle/koreader/plugins/jornal.koplugin/` | plugin do KOReader que baixa a edição |
+| `samples/` | newsletters fictícias para testar sem internet |
 
-## 1. Configurar
+## Instalação no Windows (uma vez)
 
-Em `config.yaml`, coloque seu @ do Substack em `substack.usuario` (o que aparece em `substack.com/@seu-usuario`). Opcionalmente, mude o nome do jornal.
+1. **Programas necessários.** No PowerShell, se ainda não tiver:
+   ```
+   winget install Python.Python.3.12
+   winget install Git.Git
+   ```
+2. **Baixe o projeto** para uma pasta fixa, por exemplo a sua pasta de usuário:
+   ```
+   git clone https://github.com/julia-oliver/the-gazette
+   ```
+3. **Crie um gist secreto** em [gist.github.com](https://gist.github.com):
+   - nome do arquivo: `edicao.txt`
+   - conteúdo: qualquer coisa
+   - clique em **Create secret gist** e copie o link da página.
+4. **Rode `windows\instalar.cmd`** (dois cliques no Explorer). Ele:
+   - instala as dependências e o navegador usado para desenhar a capa;
+   - pede o link do gist;
+   - gera e publica a primeira edição. Se o Git pedir login no GitHub, entre com a sua conta; isso só acontece desta vez;
+   - cria a tarefa agendada **The Gazette**;
+   - abre uma pasta com o plugin do Kindle **já configurado**.
+5. **Instale o plugin no Kindle:** copie essa pasta `jornal.koplugin` para `koreader/plugins/` no Kindle e reinicie o KOReader.
 
-O jornal usa **todas as newsletters que você assina**. Assinatura nova entra sozinha; para tirar alguma, use `substack.ignorar`. Para incluir uma que você não assina, use `substack.extras`.
+### Quando a edição é gerada
 
-## 2. Publicar (GitHub)
+- **Todo dia às 5h.** Se o computador estiver em suspensão, o Windows o acorda para isso. Em notebooks, isso depende da opção *Permitir temporizadores de ativação* do plano de energia.
+- **Se às 5h o computador estiver desligado,** a edição é gerada assim que ele for ligado, ou quando você entrar no Windows.
+- Se já existe a edição do dia, a tarefa não faz nada.
+- **Para gerar na hora:** rode `powershell -ExecutionPolicy Bypass -File windows\gerar.ps1 -Forcar`.
+- **Log:** `%LOCALAPPDATA%\TheGazette\gazette.log`.
 
-1. Crie um repositório (pode ser público, porque o endereço do arquivo fica num secret) e envie esta pasta.
-2. **Settings → Pages → Source: GitHub Actions**.
-3. **Settings → Secrets and variables → Actions → New repository secret**:
-   - `JORNAL_SEGREDO`: uma sequência aleatória, por exemplo a saída de `python -c "import secrets;print(secrets.token_urlsafe(16))"`
-   - `SUBSTACK_SID` (recomendado): sua sessão do Substack. Veja abaixo.
-   - `ANTHROPIC_API_KEY` (opcional): só se ativar `curadoria.ativa: true`.
-4. **Actions → Edição diária → Run workflow** para gerar a primeira edição.
-5. Confira se abre: `https://SEU-USUARIO.github.io/SEU-REPO/SEU-SEGREDO/latest.epub`
+O Kindle sempre baixa a **edição mais recente** que encontrar. Se o computador gerou a edição na véspera à noite, você lê essa de manhã.
 
-> Mantenha o segredo para você. A edição contém textos de terceiros e é só para leitura pessoal.
-> O GitHub pausa agendamentos em repositórios sem commits há 60 dias. Se isso acontecer, ele avisa por e-mail e um clique reativa.
+## No Kindle
 
-### `SUBSTACK_SID`: assinaturas ocultas e posts pagos
+O plugin busca a edição nova quando:
+- o Kindle sai da proteção de tela;
+- o Wi-Fi conecta;
+- o KOReader é aberto.
 
-Sem ele, o jornal só vê as assinaturas visíveis no seu perfil público, e os posts pagos chegam cortados (com o aviso "Prévia"). Com ele, o jornal vê a lista completa e busca o texto inteiro **das newsletters que você paga**, usando a sua própria sessão.
+A partir das 5h, se o Wi-Fi estiver desligado, ele liga, baixa e desliga de novo (no máximo a cada 3 horas). As edições ficam em `documents/Jornal/`, e as que passaram de 7 dias são apagadas.
 
-1. Entre em substack.com no navegador do computador.
-2. Abra as ferramentas do desenvolvedor (F12) → **Application** (Chrome) ou **Armazenamento** (Firefox) → **Cookies** → `https://substack.com`.
-3. Copie o **valor** do cookie `substack.sid` e salve como o secret `SUBSTACK_SID` no GitHub.
+O menu **Ferramentas → Jornal da manhã** tem as opções **Abrir a edição mais recente**, **Baixar agora**, **Entrega automática** e **Último status**.
 
-Esse valor funciona como uma senha da sua conta: guarde só como secret, nunca no `config.yaml`. Ele deixa de valer se você sair da conta em todos os dispositivos, ou depois de algumas semanas ou meses. Quando os posts pagos voltarem a chegar como "Prévia", é só copiar de novo.
+Na estante, a capa de jornal vira a miniatura do livro. Cada edição é marcada como **série** "The Gazette", numerada pela edição, para aparecer agrupada nas estantes que agrupam por série.
 
-Os endpoints do Substack usados para assinaturas e posts pagos não são oficiais. Se mudarem, essas duas funções podem parar até serem ajustadas. Os posts gratuitos continuam chegando pelo RSS.
+## Suas newsletters
 
-## 3. Instalar no Kindle (KOReader)
+`config.yaml` → `substack`:
+- **`usuario`:** seu @. O jornal busca sozinho as assinaturas visíveis no seu perfil.
+- **`extras`:** lista fixa das suas newsletters (pelo subdomínio). Garante que o jornal funcione mesmo se a busca automática falhar. **Coloque cada item entre aspas.**
+- **`ignorar`:** newsletters que você não quer no jornal.
 
-1. Edite `kindle/koreader/plugins/jornal.koplugin/config.lua` e coloque sua `url_base` (o endereço acima, sem `/latest.epub`).
-2. Conecte o Kindle via USB e copie a pasta `jornal.koplugin` para `koreader/plugins/` na raiz do Kindle.
-3. Reinicie o KOReader.
-4. Para testar, vá em **Menu → Ferramentas → Jornal da manhã → Baixar agora**.
-
-### Como a entrega funciona
-
-O plugin tenta baixar a edição do dia (a partir das 5h) quando:
-- o Kindle **sai da proteção de tela**;
-- o **Wi-Fi conecta**;
-- o KOReader **é aberto**.
-
-Se o Wi-Fi estiver desligado, ele liga, baixa e desliga de novo (`ligar_wifi` no `config.lua`). As edições ficam em `documents/Jornal/` com o nome `Jornal AAAA-MM-DD.epub`. Ao baixar uma nova, as que passaram de 7 dias são apagadas, junto com o progresso de leitura delas.
-
-O Kindle não acorda sozinho de madrugada: a edição chega alguns segundos depois que você liga o aparelho de manhã.
-
-O menu **Jornal da manhã** também tem as opções **Abrir a edição de hoje**, **Entrega automática** (liga/desliga) e **Último status**, útil quando algo dá errado.
-
-### Na estante
-
-- A capa de jornal vira a capa do livro, então aparece como miniatura no modo mosaico.
-- Cada edição tem o título "The Gazette — 28 nov. 2026" e é marcada como **série** "The Gazette", numerada pela edição. Estantes que agrupam por série (como a Project: Title) mostram as edições juntas e em ordem.
-- Se a estante não mostrar a capa de uma edição nova, atualize a pasta ou abra-a uma vez.
-
-## Testar no computador
-
-```bash
-pip install -r requirements.txt
-python -m playwright install chromium
-python build.py --amostra        # edição de teste em out/
-python build.py                  # edição real (use SUBSTACK_SID=... na frente, se quiser)
-```
+O repositório é atualizado sozinho: antes de cada edição, `gerar.ps1` roda `git pull`. Então você pode editar o `config.yaml` direto no GitHub.
 
 ## Personalizar
 
-- **Tamanho da capa**: `capa.largura/altura` (já está em 1072×1448, o do Kindle 11ª geração).
-- **Quantidade**: `selecao.max_artigos` e `selecao.max_por_publicacao`.
-- **Curadoria com IA**: `curadoria.ativa: true` e escreva seus `interesses`. O Claude escolhe e ordena os textos, e o primeiro vira a manchete.
-- **Visual**: `templates/capa.html` (primeira página) e `templates/jornal.css` (artigos).
+- **Quantidade:** `selecao.max_artigos` e `selecao.max_por_publicacao`.
+- **Curadoria com IA:** `curadoria.ativa: true` no `config.yaml`, mais a variável de ambiente `ANTHROPIC_API_KEY` no Windows. O Claude escolhe e ordena os textos, e o primeiro vira a manchete.
+- **Visual:** `templates/capa.html` (primeira página) e `templates/jornal.css` (artigos).
+
+## Testar sem publicar
+
+```
+.venv\Scripts\python build.py --amostra      # edição de teste em out\
+```
 
 ## Limitações
 
 - Embeds (vídeos, tweets, enquetes) são removidos. Imagens viram JPEG em tons de cinza.
-- Posts pagos de newsletters que você não paga aparecem como "Prévia".
+- O jornal só sai nos dias em que o computador for ligado.

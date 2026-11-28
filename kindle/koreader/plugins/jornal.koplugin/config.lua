@@ -1,20 +1,21 @@
 -- Configuração do Jornal da manhã
 return {
-    -- Endereço onde o GitHub publica a edição (sem barra no final).
-    -- Formato: https://SEU-USUARIO.github.io/SEU-REPO/SEU-SEGREDO
-    url_base = "https://SEU-USUARIO.github.io/jornal/troque-este-segredo",
+    -- Endereço onde o seu computador publica a edição (sem barra no final).
+    -- O instalador do Windows preenche isto sozinho. Formato:
+    -- https://gist.githubusercontent.com/SEU-USUARIO/ID-DO-GIST/raw
+    url_base = "https://gist.githubusercontent.com/SEU-USUARIO/ID-DO-GIST/raw",
 
     -- Fuso horário em horas em relação ao UTC (São Paulo/Brasília: -3)
     fuso_horas = -3,
 
-    -- Não tenta baixar antes desta hora (a edição fica pronta por volta das 5h)
+    -- Antes desta hora o plugin não liga o Wi-Fi sozinho para buscar a edição
     hora_minima = 5,
 
     -- Pasta das edições. nil = /mnt/us/documents/Jornal no Kindle
     pasta = nil,
 
     -- Nome dos arquivos: "<prefixo> AAAA-MM-DD.epub"
-    prefixo = "Jornal",
+    prefixo = "The Gazette",
 
     -- Quantos dias de edições manter (as mais antigas são apagadas)
     manter_dias = 7,
