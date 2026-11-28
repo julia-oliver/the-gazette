@@ -21,7 +21,7 @@ Windows (tarefa agendada, 5h) ──► build.py ──► gist secreto (latest.
 | `build.py` | descobre suas assinaturas, coleta, limpa, seleciona, gera a capa e o EPUB |
 | `templates/` | `capa.html` (primeira página), `jornal.css`, `artigo.html`, `sumario.html` |
 | `fonts/` | Abril Fatface, Great Vibes, Old Standard TT, PT Serif (todas OFL) |
-| `windows/` | `instalar.cmd` (rode uma vez) e `gerar.ps1` (rodado pela tarefa agendada) |
+| `windows/` | `instalar.cmd` (rode uma vez) e `gerar.py` (rodado pela tarefa agendada) |
 | `kindle/koreader/plugins/jornal.koplugin/` | plugin do KOReader que baixa a edição |
 | `samples/` | newsletters fictícias para testar sem internet |
 
@@ -32,10 +32,12 @@ Windows (tarefa agendada, 5h) ──► build.py ──► gist secreto (latest.
    winget install Python.Python.3.12
    winget install Git.Git
    ```
-2. **Baixe o projeto** para uma pasta fixa, por exemplo a sua pasta de usuário:
+2. **Baixe o projeto** para uma pasta fixa **fora de Documentos/OneDrive**, por exemplo a sua pasta de usuário:
    ```
+   cd $HOME
    git clone https://github.com/julia-oliver/the-gazette
    ```
+   Pastas sincronizadas (OneDrive) ou protegidas pelo antivírus (*Acesso controlado a pastas*) podem bloquear os arquivos.
 3. **Crie um gist secreto** em [gist.github.com](https://gist.github.com):
    - nome do arquivo: `edicao.txt`
    - conteúdo: qualquer coisa
@@ -53,7 +55,7 @@ Windows (tarefa agendada, 5h) ──► build.py ──► gist secreto (latest.
 - **Todo dia às 5h.** Se o computador estiver em suspensão, o Windows o acorda para isso. Em notebooks, isso depende da opção *Permitir temporizadores de ativação* do plano de energia.
 - **Se às 5h o computador estiver desligado,** a edição é gerada assim que ele for ligado, ou quando você entrar no Windows.
 - Se já existe a edição do dia, a tarefa não faz nada.
-- **Para gerar na hora:** rode `powershell -ExecutionPolicy Bypass -File windows\gerar.ps1 -Forcar`.
+- **Para gerar na hora:** rode `.venv\Scripts\python windows\gerar.py --forcar`.
 - **Log:** `%LOCALAPPDATA%\TheGazette\gazette.log`.
 
 O Kindle sempre baixa a **edição mais recente** que encontrar. Se o computador gerou a edição na véspera à noite, você lê essa de manhã.
@@ -78,7 +80,7 @@ Na estante, a capa de jornal vira a miniatura do livro. Cada edição é marcada
 - **`extras`:** lista fixa das suas newsletters (pelo subdomínio). Garante que o jornal funcione mesmo se a busca automática falhar. **Coloque cada item entre aspas.**
 - **`ignorar`:** newsletters que você não quer no jornal.
 
-O repositório é atualizado sozinho: antes de cada edição, `gerar.ps1` roda `git pull`. Então você pode editar o `config.yaml` direto no GitHub.
+O repositório é atualizado sozinho: antes de cada edição, `gerar.py` roda `git pull`. Então você pode editar o `config.yaml` direto no GitHub.
 
 ## Personalizar
 
