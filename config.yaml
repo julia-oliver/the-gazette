@@ -43,7 +43,6 @@ substack:
     - "omanuscriito"        # o manuscrito
     - "brunagonc"           # O Substack de Bruna
     - "ohmerda"             # oh merda.
-    - "on"                  # On Substack
     - "maducabral"          # prosa (torta)
     - "keyqueila"           # Queila Nunes
     - "rafslogbook"         # Raf's Logbook
@@ -53,14 +52,15 @@ substack:
     - "seminariosdechuveiro"  # Seminários de Chuveiro
     - "sempre7coisas"       # sempre 7 coisas
     - "thesimpleside"       # The Simple Side
-    - "post"                # The Substack Post
     - "sugesmindfulness"    # Sugesmindfulness
     - "rausini"             # thoughts i would give to the moon
     - "weirdmedievalguys"   # weird medieval guys
     - "whattocook"          # What To Cook When You Don't Feel Like Cooking
 
   # Assinaturas que você NÃO quer no jornal (subdomínio, domínio ou nome)
-  ignorar: []
+  ignorar:
+    - "on"     # On Substack
+    - "post"   # The Substack Post
 
 selecao:
   janela_horas: 26        # considera posts publicados nas últimas N horas
