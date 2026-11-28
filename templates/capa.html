@@ -65,7 +65,7 @@ h3 { font-weight: 700; font-style: italic; font-size: 22px; line-height: 1.2; ma
   {%- endif -%}
 {%- endmacro %}
 
-{% macro ref(a) -%}<p class="ref">— {{ a.publicacao }}{% if a.autor %}, por {{ a.autor }}{% endif %} · <b>p. {{ a.n }}</b></p>{%- endmacro %}
+{% macro ref(a) -%}<p class="ref">— {% if a.do_arquivo %}do arquivo · {% endif %}{{ a.publicacao }}{% if a.autor %}, por {{ a.autor }}{% endif %} · <b>p. {{ a.n }}</b></p>{%- endmacro %}
 
 <div class="topo"><span>{{ j.cidade }}</span><span>Ed. nº {{ edicao }}</span><span>{{ data }}</span></div>
 <div class="duplo"></div>
@@ -83,7 +83,7 @@ h3 { font-weight: 700; font-style: italic; font-size: 22px; line-height: 1.2; ma
   </div>
   <div class="col centro">
     {% if s.A %}
-      {% if s.A.img %}{{ foto(s.A) }}<p class="legenda">{{ s.A.publicacao }}{% if s.A.autor %} · por {{ s.A.autor }}{% endif %} · continua na p. {{ s.A.n }}</p>
+      {% if s.A.img %}{{ foto(s.A) }}<p class="legenda">{% if s.A.do_arquivo %}Do arquivo · {% endif %}{{ s.A.publicacao }}{% if s.A.autor %} · por {{ s.A.autor }}{% endif %} · continua na p. {{ s.A.n }}</p>
       {% else %}<p class="texto">{{ s.A.texto }}</p>{{ ref(s.A) }}{% endif %}
     {% endif %}
   </div>

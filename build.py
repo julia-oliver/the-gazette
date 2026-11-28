@@ -19,6 +19,7 @@ import io
 import json
 import os
 import pathlib
+import random
 import re
 import shutil
 import sys
@@ -69,7 +70,8 @@ class Post:
     logo: str | None = None       # logo da publicação (reserva)
     base: str = ""                # diretório base (amostras locais)
     subdominio: str = ""
-    midia: str = ""               # "audio"/"video" quando o feed traz um anexo de mídia          # subdomínio .substack.com (para posts pagos)
+    midia: str = ""               # "audio"/"video" quando o feed traz um anexo de mídia
+    do_arquivo: bool = False      # texto antigo, usado quando não há novidades          # subdomínio .substack.com (para posts pagos)
     # preenchidos depois
     n: int = 0
     arquivo: str = ""
@@ -284,23 +286,41 @@ def selecionar(posts: list[Post], cfg: dict, agora: dt.datetime, amostra: bool,
     """Os textos completos mais recentes que ainda não saíram em edições anteriores."""
     sel = cfg["selecao"]
     dias = sel.get("janela_dias", 7)
-    posts = sorted(posts, key=lambda p: p.data, reverse=True)
+    todos = sorted(posts, key=lambda p: p.data, reverse=True)
+    posts, antigos = todos, []
     if not amostra:
         limite = agora - dt.timedelta(days=dias)
-        posts = [p for p in posts if p.data >= limite and p.link not in ja_saiu]
+        nao_lidos = [p for p in todos if p.link not in ja_saiu]
+        posts = [p for p in nao_lidos if p.data >= limite]
+        antigos = [p for p in nao_lidos if p.data < limite]
         log(f"{len(posts)} posts dos últimos {dias} dias ainda não saíram no jornal")
 
     # só textos completos; respeita o limite por publicação e para de consultar quando há de sobra
     aprovados: list[Post] = []
     por_pub: dict[str, int] = {}
-    for p in posts:
-        if por_pub.get(p.publicacao, 0) >= sel["max_por_publicacao"]:
-            continue
-        if aprovar(p, sid, consultar=not amostra):
-            aprovados.append(p)
-            por_pub[p.publicacao] = por_pub.get(p.publicacao, 0) + 1
-            if len(aprovados) >= sel["max_artigos"] * 2:
+
+    def aprovar_lote(lista: list[Post], meta: int) -> None:
+        for p in lista:
+            if len(aprovados) >= meta:
                 break
+            if por_pub.get(p.publicacao, 0) >= sel["max_por_publicacao"]:
+                continue
+            if aprovar(p, sid, consultar=not amostra):
+                aprovados.append(p)
+                por_pub[p.publicacao] = por_pub.get(p.publicacao, 0) + 1
+
+    aprovar_lote(posts, sel["max_artigos"] * 2)
+
+    # sem novidades: completa com textos antigos que ainda não saíram, sorteados
+    minimo = sel.get("minimo_artigos", 1)
+    if len(aprovados) < minimo and sel.get("usar_arquivo", True) and antigos:
+        log(f"só {len(aprovados)} texto(s) novo(s); completando com textos do arquivo")
+        sorteio = random.Random(agora.date().isoformat())
+        sorteio.shuffle(antigos)
+        antes = len(aprovados)
+        aprovar_lote(antigos, sel["max_artigos"])
+        for p in aprovados[antes:]:
+            p.do_arquivo = True
 
     # alterna entre publicações (do mais recente para o mais antigo) para dar variedade
     filas: dict[str, list[Post]] = {}
@@ -532,7 +552,7 @@ def gerar_capa(cfg: dict, artigos: list[Post], hoje: dt.date, edicao: int, desti
     for nome, p in zip("ABCDEFG", artigos):
         slots[nome] = {
             "titulo": p.titulo, "subtitulo": p.subtitulo, "publicacao": p.publicacao,
-            "autor": p.autor, "texto": p.texto[:1800], "n": p.n,
+            "autor": p.autor, "texto": p.texto[:1800], "n": p.n, "do_arquivo": p.do_arquivo,
             "img": data_uri(p.img_capa),
         }
     pagina = env.get_template("capa.html").render(

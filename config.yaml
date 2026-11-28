@@ -65,6 +65,8 @@ selecao:
   janela_dias: 7          # considera posts dos últimos N dias que ainda não saíram no jornal
   max_artigos: 8          # total por edição (a capa mostra até 7)
   max_por_publicacao: 2   # evita que uma newsletter domine a edição
+  minimo_artigos: 1       # com menos textos novos que isto, completa a edição com o arquivo
+  usar_arquivo: true      # textos antigos que ainda não saíram no jornal, marcados "Do arquivo"
 
 # Curadoria opcional com Claude: escolhe e ordena os artigos pelos seus interesses.
 # Precisa da variável de ambiente ANTHROPIC_API_KEY no Windows.
