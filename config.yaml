@@ -62,8 +62,7 @@ substack:
     - "post"   # The Substack Post
 
 selecao:
-  janela_horas: 26        # considera posts publicados nas últimas N horas
-  janela_reserva_dias: 7  # se não houver nada novo, usa os mais recentes desta janela
+  janela_dias: 7          # considera posts dos últimos N dias que ainda não saíram no jornal
   max_artigos: 8          # total por edição (a capa mostra até 7)
   max_por_publicacao: 2   # evita que uma newsletter domine a edição
 

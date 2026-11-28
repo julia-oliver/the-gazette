@@ -280,34 +280,35 @@ def aprovar(p: Post, sid: str | None, consultar: bool = True) -> bool:
 # ───────────────────────────── seleção ─────────────────────────────
 
 def selecionar(posts: list[Post], cfg: dict, agora: dt.datetime, amostra: bool,
-               sid: str | None = None) -> list[Post]:
+               sid: str | None = None, ja_saiu: frozenset[str] = frozenset()) -> list[Post]:
+    """Os textos completos mais recentes que ainda não saíram em edições anteriores."""
     sel = cfg["selecao"]
+    dias = sel.get("janela_dias", 7)
     posts = sorted(posts, key=lambda p: p.data, reverse=True)
     if not amostra:
-        recentes = [p for p in posts if p.data >= agora - dt.timedelta(hours=sel["janela_horas"])]
-        if not recentes:
-            log("nada novo na janela; usando os mais recentes da semana")
-            recentes = [p for p in posts if p.data >= agora - dt.timedelta(days=sel["janela_reserva_dias"])]
-        posts = recentes
+        limite = agora - dt.timedelta(days=dias)
+        posts = [p for p in posts if p.data >= limite and p.link not in ja_saiu]
+        log(f"{len(posts)} posts dos últimos {dias} dias ainda não saíram no jornal")
 
-    # só textos completos (para de consultar quando já há candidatos de sobra)
-    aprovados = []
+    # só textos completos; respeita o limite por publicação e para de consultar quando há de sobra
+    aprovados: list[Post] = []
+    por_pub: dict[str, int] = {}
     for p in posts:
+        if por_pub.get(p.publicacao, 0) >= sel["max_por_publicacao"]:
+            continue
         if aprovar(p, sid, consultar=not amostra):
             aprovados.append(p)
-            if len(aprovados) >= sel["max_artigos"] * 3:
+            por_pub[p.publicacao] = por_pub.get(p.publicacao, 0) + 1
+            if len(aprovados) >= sel["max_artigos"] * 2:
                 break
-    posts = aprovados
 
-    # limite por publicação, alternando entre elas para dar variedade
-    por_pub: dict[str, list[Post]] = {}
-    for p in posts:
-        lst = por_pub.setdefault(p.publicacao, [])
-        if len(lst) < sel["max_por_publicacao"]:
-            lst.append(p)
-    candidatos, filas = [], list(por_pub.values())
-    while any(filas):
-        for f in filas:
+    # alterna entre publicações (do mais recente para o mais antigo) para dar variedade
+    filas: dict[str, list[Post]] = {}
+    for p in aprovados:
+        filas.setdefault(p.publicacao, []).append(p)
+    candidatos, listas = [], list(filas.values())
+    while any(listas):
+        for f in listas:
             if f:
                 candidatos.append(f.pop(0))
 
@@ -652,8 +653,24 @@ def main() -> None:
                  "coloque suas newsletters em substack.extras no config.yaml.")
 
     # 2. seleção / curadoria
-    artigos = selecionar(posts, cfg, agora, args.amostra, sid)
+    saida = pathlib.Path(args.saida)
+    segredo = os.environ.get("JORNAL_SEGREDO", "").strip("/")
+    if segredo:
+        saida = saida / segredo
+    saida.mkdir(parents=True, exist_ok=True)
+
+    # histórico: o que já saiu em edições anteriores não se repete
+    hist_arq = saida / "historico.json"
+    try:
+        historico: dict[str, str] = json.loads(hist_arq.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        historico = {}
+    ja_saiu = frozenset(link for link, dia in historico.items() if dia != hoje.isoformat())
+
+    artigos = selecionar(posts, cfg, agora, args.amostra, sid, ja_saiu)
     log(f"edição nº {edicao}: {len(artigos)} artigos")
+    if not artigos:
+        sys.exit("Nenhum texto completo novo para publicar; a edição não foi gerada.")
 
     # 3. limpeza + imagens
     imagens: dict[str, bytes] = {}
@@ -676,11 +693,6 @@ def main() -> None:
             p.img_capa = imagens.get(m.group(1)) if m else None
 
     # 4. capa + EPUB
-    saida = pathlib.Path(args.saida)
-    segredo = os.environ.get("JORNAL_SEGREDO", "").strip("/")
-    if segredo:
-        saida = saida / segredo
-    saida.mkdir(parents=True, exist_ok=True)
 
     capa = gerar_capa(cfg, artigos, hoje, edicao, saida)
     (saida / "capa.png").write_bytes(capa)
@@ -689,6 +701,11 @@ def main() -> None:
     epub.write_epub(str(arq), livro, {})
     shutil.copyfile(arq, saida / "latest.epub")
     (saida / "edicao.txt").write_text(hoje.isoformat() + "\n")
+    if not args.amostra:
+        corte = (hoje - dt.timedelta(days=60)).isoformat()
+        historico = {k: v for k, v in historico.items() if v >= corte}
+        historico.update({p.link: hoje.isoformat() for p in artigos})
+        hist_arq.write_text(json.dumps(historico, indent=1, ensure_ascii=False), encoding="utf-8")
     log(f"pronto: {arq} ({arq.stat().st_size // 1024} KB)")
 
 
