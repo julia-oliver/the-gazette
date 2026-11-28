@@ -15,8 +15,49 @@ substack:
   usuario: "odeioloshermanos"
   incluir_assinaturas: true
 
-  # Newsletters que você quer no jornal mesmo sem assinar (nome, domínio ou URL)
-  extras: []
+  # Lista fixa das suas newsletters (subdomínio, domínio ou URL).
+  # Serve de garantia: o Substack às vezes bloqueia a consulta automática
+  # de assinaturas feita a partir dos servidores do GitHub. Ao assinar uma
+  # newsletter nova, acrescente-a aqui.
+  extras:
+    - "drjuliefratantoni"   # Better Brain by Dr. Julie
+    - "biaaaaaaa"           # Biaaa
+    - "isaalmeida2308"      # Café, r&b e poesia
+    - "cartasparaalguem"    # Cartas Para Alguém
+    - "chicgirlmoment"      # chicgirlmoment
+    - "luumaaciel"          # combustão espontânea
+    - "cortapramim"         # corta pra mim
+    - "lauradiasll"         # creative people are cooler
+    - "entrelugares"        # entrelugares
+    - "eufalodemais"        # eu falo demais
+    - "fashiontherapyroombr"  # fashion therapy room.
+    - "cecinepasmaju"       # Isso não sou eu
+    - "jennywalton"         # JENNY SAIS QUOI
+    - "lacloo"              # La Cloo
+    - "meditacaoecafeina"   # meditação & cafeína
+    - "ellaishere"          # melancólica
+    - "nalurigobello"       # the messy letters
+    - "milenascosta"        # mila
+    - "outsout"             # notas de campo
+    - "lariteixeira"        # não sei pensar pouco
+    - "omanuscriito"        # o manuscrito
+    - "brunagonc"           # O Substack de Bruna
+    - "ohmerda"             # oh merda.
+    - "on"                  # On Substack
+    - "maducabral"          # prosa (torta)
+    - "keyqueila"           # Queila Nunes
+    - "rafslogbook"         # Raf's Logbook
+    - "resobscura"          # Res Obscura
+    - "scandaloushistory"   # Scandalous History
+    - "semquererescrevo"    # sem querer, escrevo
+    - "seminariosdechuveiro"  # Seminários de Chuveiro
+    - "sempre7coisas"       # sempre 7 coisas
+    - "thesimpleside"       # The Simple Side
+    - "post"                # The Substack Post
+    - "sugesmindfulness"    # Sugesmindfulness
+    - "rausini"             # thoughts i would give to the moon
+    - "weirdmedievalguys"   # weird medieval guys
+    - "whattocook"          # What To Cook When You Don't Feel Like Cooking
 
   # Assinaturas que você NÃO quer no jornal (subdomínio, domínio ou nome)
   ignorar: []

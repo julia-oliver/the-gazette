@@ -194,6 +194,9 @@ def coletar_fontes(cfg: dict, sid: str | None) -> list[dict]:
                 continue
             add(f"https://{a['dominio']}/feed", a["subdominio"])
     for x in sub.get("extras") or []:
+        if not isinstance(x, str):  # ex.: on/yes/no sem aspas viram booleanos no YAML
+            log(f"ignorado em extras: {x!r} (coloque entre aspas)")
+            continue
         add(url_do_feed(x), x if ("." not in x and not x.startswith("http")) else "")
     return fontes
 
