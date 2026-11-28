@@ -1,0 +1,10 @@
+<p class="sum-topo">{{ data }} · Ed. nº {{ edicao }}</p>
+<p class="sum-masthead">{{ j.nome }}</p>
+<h2 class="sum-titulo">Nesta edição</h2>
+{% for a in artigos %}
+<div class="item">
+  <p class="item-pub"><span class="num">p. {{ a.n }}</span> · {{ a.publicacao }}{% if a.autor %} · {{ a.autor }}{% endif %}</p>
+  <p class="item-titulo"><a href="{{ a.arquivo }}">{{ a.titulo }}</a></p>
+  {% if a.subtitulo %}<p class="item-sub">{{ a.subtitulo }}</p>{% endif %}
+</div>
+{% endfor %}

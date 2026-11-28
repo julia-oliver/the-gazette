@@ -1,0 +1,50 @@
+name: Edição diária
+
+on:
+  schedule:
+    - cron: "37 7 * * *"   # 04:37 em São Paulo (UTC-3); fica pronta antes das 5h
+  workflow_dispatch:        # botão "Run workflow" para gerar na hora
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependências
+        run: |
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Gerar edição
+        env:
+          JORNAL_SEGREDO: ${{ secrets.JORNAL_SEGREDO }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SUBSTACK_SID: ${{ secrets.SUBSTACK_SID }}
+        run: |
+          test -n "$JORNAL_SEGREDO" || { echo "Defina o secret JORNAL_SEGREDO"; exit 1; }
+          python build.py
+          printf 'User-agent: *\nDisallow: /\n' > out/robots.txt
+          touch out/index.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+
+      - uses: actions/deploy-pages@v4

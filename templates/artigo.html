@@ -1,0 +1,8 @@
+<p class="cartola">{{ p.publicacao }}</p>
+<h1 class="titulo">{{ p.titulo }}</h1>
+{% if p.subtitulo %}<p class="linha-fina">{{ p.subtitulo }}</p>{% endif %}
+<p class="credito">{% if p.autor %}Por {{ p.autor }} · {% endif %}{{ data }} · p. {{ p.n }}</p>
+{% if p.previa %}<div class="aviso">Prévia — o texto completo pode ser exclusivo para assinantes.</div>{% endif %}
+<div class="corpo">{{ corpo | safe }}</div>
+<p class="fim">■</p>
+<p class="fonte">Publicado originalmente em {{ p.publicacao }}<br/>{{ p.link }}</p>

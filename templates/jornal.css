@@ -1,0 +1,118 @@
+/* Estilo de jornal para e-ink (KOReader e leitor nativo do Kindle).
+   Sem flexbox/grid: o motor do KOReader (crengine) prefere CSS simples. */
+
+@font-face { font-family: "Abril Fatface"; src: url(../fonts/AbrilFatface-Regular.ttf); }
+@font-face { font-family: "Great Vibes"; src: url(../fonts/GreatVibes-Regular.ttf); }
+@font-face { font-family: "Old Standard TT"; font-weight: bold; src: url(../fonts/OldStandard-Bold.ttf); }
+@font-face { font-family: "PT Serif"; src: url(../fonts/PT_Serif-Web-Regular.ttf); }
+@font-face { font-family: "PT Serif"; font-weight: bold; src: url(../fonts/PT_Serif-Web-Bold.ttf); }
+@font-face { font-family: "PT Serif"; font-style: italic; src: url(../fonts/PT_Serif-Web-Italic.ttf); }
+@font-face { font-family: "PT Serif"; font-weight: bold; font-style: italic; src: url(../fonts/PT_Serif-Web-BoldItalic.ttf); }
+
+body {
+  font-family: "PT Serif", Georgia, serif;
+  line-height: 1.45;
+  margin: 0 0.3em;
+  text-align: justify;
+  hyphens: auto; -webkit-hyphens: auto; -epub-hyphens: auto; adobe-hyphenate: auto;
+  color: #000;
+}
+
+/* ── cabeçalho do artigo ── */
+.cartola {
+  font-family: "Old Standard TT", serif; font-weight: bold;
+  text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.78em;
+  text-align: center; text-indent: 0;
+  border-top: 4px double #000; border-bottom: 1px solid #000;
+  padding: 0.35em 0; margin: 0 0 0.9em 0;
+}
+h1.titulo {
+  font-family: "Abril Fatface", serif; font-weight: normal;
+  font-size: 2.05em; line-height: 1.07; text-align: center;
+  margin: 0.15em 0 0.25em 0; hyphens: none; -epub-hyphens: none;
+  page-break-after: avoid;
+}
+p.linha-fina {
+  font-family: "Great Vibes", cursive; font-size: 1.7em; line-height: 1.12;
+  text-align: center; text-indent: 0; margin: 0.1em 0 0.55em 0; hyphens: none;
+}
+p.credito {
+  font-size: 0.72em; text-transform: uppercase; letter-spacing: 0.09em;
+  text-align: center; text-indent: 0;
+  border-bottom: 4px double #000; padding-bottom: 0.65em; margin: 0 0 1.3em 0;
+}
+div.aviso {
+  border: 1px solid #000; padding: 0.5em 0.7em; margin: 0 0 1.2em 0;
+  font-size: 0.82em; font-style: italic; text-align: center;
+}
+
+/* ── corpo ── */
+.corpo p { margin: 0; text-indent: 1.3em; }
+.corpo p.abre, .corpo h3 + p, .corpo h4 + p, .corpo figure + p,
+.corpo blockquote + p, .corpo ul + p, .corpo ol + p, .corpo hr + p,
+.corpo div + p { text-indent: 0; }
+span.capitular {
+  float: left; font-family: "Abril Fatface", serif; font-size: 3.4em;
+  line-height: 0.86; margin: 0.06em 0.09em 0 0; padding: 0;
+}
+.corpo h3, .corpo h4 {
+  font-family: "Old Standard TT", serif; font-weight: bold; text-align: left;
+  font-size: 1.12em; line-height: 1.2; margin: 1.3em 0 0.45em 0;
+  hyphens: none; page-break-after: avoid;
+}
+.corpo h4 { font-size: 1em; font-style: italic; }
+.corpo blockquote {
+  margin: 0.9em 1em; padding: 0 0 0 0.8em; border-left: 3px solid #000; font-style: italic;
+}
+.corpo blockquote p { text-indent: 0; margin: 0.3em 0; }
+.corpo ul, .corpo ol { margin: 0.6em 0 0.6em 1.4em; padding: 0; }
+.corpo li { margin: 0.2em 0; }
+.corpo li p { text-indent: 0; }
+.corpo figure, .corpo .captioned-image-container { margin: 1em 0; text-align: center; page-break-inside: avoid; }
+.corpo img { max-width: 100%; height: auto; display: block; margin: 0.8em auto; }
+.corpo figcaption {
+  font-size: 0.74em; font-style: italic; text-align: center; text-indent: 0;
+  line-height: 1.3; margin-top: 0.3em;
+}
+.corpo hr { border: 0; text-align: center; margin: 1.2em 0; height: 1em; }
+.corpo hr:after { content: "✦  ✦  ✦"; font-size: 0.8em; }
+.corpo pre, .corpo code { font-family: monospace; font-size: 0.85em; text-align: left; }
+.corpo pre { white-space: pre-wrap; margin: 0.8em 0; }
+.corpo a { color: #000; text-decoration: none; border-bottom: 1px dotted #000; }
+.corpo table { border-collapse: collapse; margin: 0.8em auto; font-size: 0.85em; }
+.corpo td, .corpo th { border: 1px solid #000; padding: 0.2em 0.4em; }
+.corpo .footnote, .corpo div.footnote { font-size: 0.8em; margin-top: 0.4em; }
+
+p.fim { text-align: center; text-indent: 0; margin: 1.2em 0 0.4em 0; }
+p.fonte {
+  font-size: 0.7em; text-align: center; text-indent: 0; text-transform: uppercase;
+  letter-spacing: 0.06em; border-top: 1px solid #000; padding-top: 0.5em;
+}
+
+/* ── sumário ── */
+.sum-topo {
+  font-size: 0.72em; text-transform: uppercase; letter-spacing: 0.06em;
+  text-align: center; text-indent: 0; margin: 0 0 0.3em 0;
+}
+.sum-masthead {
+  font-family: "Abril Fatface", serif; font-size: 2.2em; text-transform: uppercase;
+  text-align: center; line-height: 1.1; text-indent: 0;
+  border-top: 4px double #000; border-bottom: 4px double #000; padding: 0.15em 0; margin: 0 0 0.8em 0;
+}
+h2.sum-titulo {
+  font-family: "Old Standard TT", serif; font-weight: bold; text-transform: uppercase;
+  letter-spacing: 0.18em; font-size: 0.9em; text-align: center; margin: 0 0 1em 0;
+}
+div.item { margin: 0 0 0.9em 0; padding: 0 0 0.8em 0; border-bottom: 1px solid #000; text-align: left; }
+p.item-pub {
+  font-family: "Old Standard TT", serif; font-weight: bold; text-transform: uppercase;
+  letter-spacing: 0.1em; font-size: 0.7em; text-indent: 0; margin: 0;
+}
+p.item-titulo {
+  font-family: "Abril Fatface", serif; font-size: 1.15em; line-height: 1.15;
+  text-indent: 0; margin: 0.15em 0; hyphens: none;
+}
+p.item-titulo a { color: #000; text-decoration: none; }
+p.item-sub { font-style: italic; font-size: 0.85em; text-indent: 0; margin: 0; line-height: 1.3; }
+span.num { font-family: "PT Serif", serif; font-size: 0.75em; }
+

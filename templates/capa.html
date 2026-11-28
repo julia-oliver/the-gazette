@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+{# Desenhado em 1236 px de largura; outras telas usam zoom proporcional. #}
+{% set z = w / 1236 %}
+<style>
+@font-face { font-family: "Abril"; src: url("{{ fontes }}/AbrilFatface-Regular.ttf"); }
+@font-face { font-family: "Vibes"; src: url("{{ fontes }}/GreatVibes-Regular.ttf"); }
+@font-face { font-family: "Old Standard"; src: url("{{ fontes }}/OldStandard-Bold.ttf"); font-weight: 700; }
+@font-face { font-family: "PT Serif"; src: url("{{ fontes }}/PT_Serif-Web-Regular.ttf"); }
+@font-face { font-family: "PT Serif"; src: url("{{ fontes }}/PT_Serif-Web-Bold.ttf"); font-weight: 700; }
+@font-face { font-family: "PT Serif"; src: url("{{ fontes }}/PT_Serif-Web-Italic.ttf"); font-style: italic; }
+@font-face { font-family: "PT Serif"; src: url("{{ fontes }}/PT_Serif-Web-BoldItalic.ttf"); font-weight: 700; font-style: italic; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { zoom: {{ z }}; }
+body {
+  width: 1236px; height: {{ (h / z) | round(0, 'floor') | int }}px; overflow: hidden;
+  background: #fff; color: #000;
+  font-family: "PT Serif", serif; font-size: 21px; line-height: 1.38;
+  padding: 64px 74px 48px; display: flex; flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+}
+.topo { display: flex; justify-content: space-between; font-size: 19px;
+        letter-spacing: .03em; text-transform: uppercase; padding-bottom: 14px; }
+.topo span { flex: 1; white-space: nowrap; } .topo span:nth-child(2) { text-align: center; flex: 0.6; } .topo span:last-child { text-align: right; }
+.duplo { border-top: 4px solid #000; border-bottom: 1.5px solid #000; height: 8px; flex: none; }
+.masthead { font-family: "Abril"; text-transform: uppercase; text-align: center; white-space: nowrap;
+            font-size: 128px; line-height: 1.08; padding: 6px 0 2px; letter-spacing: .01em; overflow: hidden; }
+.manchete { font-family: "Abril"; text-transform: uppercase; text-align: center; font-size: 64px;
+            line-height: 1.04; height: 164px; margin-top: 22px; display: flex; align-items: center;
+            justify-content: center; overflow: hidden; }
+.manchete span, h2 span, .masthead span { display: block; }
+.linha-fina { font-family: "Vibes"; text-align: center; font-size: 54px; line-height: 1.15; height: 68px;
+              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 4px 0 30px; }
+.grade-topo { flex: 1.28; display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: 34px; min-height: 0; margin-bottom: 30px; }
+.grade-base { flex: 1; display: grid; grid-template-columns: repeat({{ base|length }}, 1fr); gap: 34px; min-height: 0; margin-top: 30px; }
+.col { display: flex; flex-direction: column; min-height: 0; }
+h2 { font-family: "Abril"; font-weight: normal; text-transform: uppercase; font-size: 31px; line-height: 1.06;
+     margin-bottom: 14px; overflow: hidden; flex: none; }
+h2.secao { font-size: 27px; letter-spacing: .02em; margin-bottom: 8px; }
+h3 { font-weight: 700; font-style: italic; font-size: 22px; line-height: 1.2; margin-bottom: 8px; flex: none; }
+.texto { flex: 1; min-height: 0; overflow: hidden; text-align: justify; hyphens: auto; }
+.ref { flex: none; font-size: 17px; font-style: italic; margin-top: 6px; }
+.ref b { font-style: normal; }
+.foto { flex: none; width: 100%; object-fit: cover; display: block; filter: grayscale(1); }
+.ph { flex: none; width: 100%; background: #e2e3e5; display: flex; align-items: center; justify-content: center; }
+.ph svg { width: 26%; max-width: 110px; }
+.legenda { flex: none; font-size: 16px; font-style: italic; margin-top: 8px; text-align: center; }
+.centro .foto, .centro .ph { flex: 1; min-height: 0; height: auto; }
+.centro .texto { column-count: 2; column-gap: 28px; }
+.direita .foto, .direita .ph { height: 36%; margin-top: 18px; }
+.c2 .foto, .c2 .ph { height: 40%; margin-bottom: 26px; }
+.c4 .foto, .c4 .ph { height: 34%; margin-top: 18px; }
+.rodape { flex: none; border-top: 1.5px solid #000; margin-top: 28px; padding-top: 10px; font-size: 16px;
+          display: flex; justify-content: space-between; letter-spacing: .04em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+
+{% macro foto(a, cls="") -%}
+  {%- if a and a.img -%}<img class="foto {{ cls }}" src="{{ a.img }}" alt="">
+  {%- else -%}<div class="ph {{ cls }}"><svg viewBox="0 0 64 52" fill="none" stroke="#666" stroke-width="3.5"><rect x="2" y="2" width="60" height="48" rx="2"/><circle cx="44" cy="16" r="5"/><path d="M4 46 L22 26 L34 38 L42 30 L60 46"/></svg></div>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro ref(a) -%}<p class="ref">— {{ a.publicacao }}{% if a.autor %}, por {{ a.autor }}{% endif %} · <b>p. {{ a.n }}</b></p>{%- endmacro %}
+
+<div class="topo"><span>{{ j.cidade }}</span><span>Ed. nº {{ edicao }}</span><span>{{ data }}</span></div>
+<div class="duplo"></div>
+<div class="masthead" id="masthead"><span>{{ j.nome }}</span></div>
+<div class="duplo"></div>
+
+{% if s.A %}
+<div class="manchete" id="manchete"><span>{{ s.A.titulo }}</span></div>
+<div class="linha-fina" id="linhafina">{{ s.A.subtitulo or s.A.publicacao }}</div>
+{% endif %}
+
+<div class="grade-topo">
+  <div class="col esquerda">
+    {% if s.B %}<h2><span>{{ s.B.titulo }}</span></h2><p class="texto">{{ s.B.texto }}</p>{{ ref(s.B) }}{% endif %}
+  </div>
+  <div class="col centro">
+    {% if s.A %}
+      {% if s.A.img %}{{ foto(s.A) }}<p class="legenda">{{ s.A.publicacao }}{% if s.A.autor %} · por {{ s.A.autor }}{% endif %} · continua na p. {{ s.A.n }}</p>
+      {% else %}<p class="texto">{{ s.A.texto }}</p>{{ ref(s.A) }}{% endif %}
+    {% endif %}
+  </div>
+  <div class="col direita">
+    {% if s.C %}<h2><span>{{ s.C.titulo }}</span></h2><p class="texto">{{ s.C.texto }}</p>{{ ref(s.C) }}{{ foto(s.C) }}{% endif %}
+  </div>
+</div>
+
+<div class="duplo"></div>
+
+<div class="grade-base">
+  {% for slot, cls in base %}
+  {% set a = s[slot] %}
+  <div class="col {{ cls }}">
+    {% if a %}
+      {% if cls == "c2" %}{{ foto(a) }}{% endif %}
+      <h2 class="secao"><span>{{ a.publicacao }}</span></h2>
+      <h3>{{ a.titulo }}</h3>
+      <p class="texto">{{ a.texto }}</p>
+      {{ ref(a) }}
+      {% if cls == "c4" %}{{ foto(a) }}{% endif %}
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="rodape"><span>{{ j.nome }}</span><span>Das newsletters que você assina no Substack</span></div>
+
+<script>
+// Encolhe a fonte até caber na largura e em no máximo `linhas` linhas.
+function encaixar(el, max, min, linhas) {
+  if (!el) return;
+  const alvo = el.firstElementChild || el;
+  const lh = parseFloat(getComputedStyle(el).lineHeight) / parseFloat(getComputedStyle(el).fontSize) || 1.1;
+  let t = max;
+  const cabe = () => {
+    el.style.fontSize = t + "px";
+    const larg = el.scrollWidth <= el.clientWidth + 1;
+    const alt = alvo.getBoundingClientRect().height <= linhas * t * lh * {{ z }} + 4;
+    return larg && alt;
+  };
+  while (!cabe() && t > min) t -= 1;
+}
+// Corta o texto na última palavra que cabe e põe reticências.
+function cortar(el) {
+  const palavras = el.textContent.trim().split(/\s+/);
+  const cabe = n => { el.textContent = palavras.slice(0, n).join(" ") + "…"; return el.scrollHeight <= el.clientHeight + 1; };
+  if (cabe(palavras.length)) { el.textContent = palavras.join(" "); return; }
+  let lo = 0, hi = palavras.length;
+  while (lo < hi) { const m = Math.ceil((lo + hi) / 2); if (cabe(m)) lo = m; else hi = m - 1; }
+  el.textContent = palavras.slice(0, lo).join(" ").replace(/[,;:.\-–—]+$/, "") + "…";
+}
+document.fonts.ready.then(() => {
+  encaixar(document.getElementById("masthead"), 150, 60, 1);
+  encaixar(document.getElementById("manchete"), 76, 34, 2);
+  encaixar(document.getElementById("linhafina"), 54, 32, 1);
+  document.querySelectorAll("h2").forEach(h => {
+    encaixar(h, parseFloat(getComputedStyle(h).fontSize), 18, h.classList.contains("secao") ? 2 : 4);
+  });
+  document.querySelectorAll("h3").forEach(h => { h.style.maxHeight = "3.7em"; h.style.overflow = "hidden"; });
+  document.querySelectorAll(".texto").forEach(cortar);
+  document.body.dataset.pronto = "1";
+});
+</script>
+</body>
+</html>

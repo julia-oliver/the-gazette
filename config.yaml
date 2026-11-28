@@ -1,0 +1,42 @@
+# ─────────────────────────────────────────────────────────────
+#  Configuração do jornal
+# ─────────────────────────────────────────────────────────────
+
+jornal:
+  nome: "The Gazette"             # nome no cabeçalho (masthead)
+  cidade: "São Paulo, Brasil"     # canto superior esquerdo da capa
+  fundado_em: 2026-11-28          # usado para numerar as edições (Ed. nº N)
+  fuso: "America/Sao_Paulo"
+  idioma: "pt-BR"
+
+substack:
+  # Seu @ no Substack (o que aparece em substack.com/@seu-usuario).
+  # O jornal busca sozinho todas as newsletters que você assina.
+  usuario: "odeioloshermanos"
+  incluir_assinaturas: true
+
+  # Newsletters que você quer no jornal mesmo sem assinar (nome, domínio ou URL)
+  extras: []
+
+  # Assinaturas que você NÃO quer no jornal (subdomínio, domínio ou nome)
+  ignorar: []
+
+selecao:
+  janela_horas: 26        # considera posts publicados nas últimas N horas
+  janela_reserva_dias: 7  # se não houver nada novo, usa os mais recentes desta janela
+  max_artigos: 8          # total por edição (a capa mostra até 7)
+  max_por_publicacao: 2   # evita que uma newsletter domine a edição
+
+# Curadoria opcional com Claude: escolhe e ordena os artigos pelos seus interesses.
+# Precisa da variável de ambiente ANTHROPIC_API_KEY (no GitHub: Settings → Secrets).
+# Desligada, a ordem é: mais recentes primeiro, alternando entre publicações.
+curadoria:
+  ativa: false
+  modelo: "claude-haiku-5-5"
+  interesses: >
+    economia, tecnologia e IA, ciência; textos analíticos e longos;
+    evitar fofoca e política partidária
+
+capa:
+  largura: 1072   # Kindle 11ª geração (2022/2024): 1072 x 1448
+  altura: 1448
